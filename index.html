@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Painter — Share Your Art</title>
+<meta name="theme-color" content="#FF5A3C">
+<style>
+:root{--coral:#FF5A3C;--coral2:#FF8A5B;--ink:#17130E;--cream:#FFF7EE;--card:#FFFFFF;--muted:#8A8178;--line:#F0E6D8;--teal:#0FB5A8;--purple:#7C5CFF;--yellow:#FFC531;--green:#25D366;--blue:#1877F2;--red:#FF0000}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--cream);color:var(--ink)}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+input,textarea,select{font-family:inherit;outline:none}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:0;height:0}
+
+/* AUTH */
+#authScreen{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr}
+.auth-left{background:linear-gradient(135deg,#17130E 0%,#2B1B12 45%,#FF5A3C 130%);color:#fff;padding:48px 52px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.auth-left:before{content:"🎨";position:absolute;right:-30px;top:40px;font-size:260px;opacity:.12;transform:rotate(-12deg)}
+.auth-left:after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,#FFC531 0%,transparent 65%);right:-120px;bottom:-120px;opacity:.35}
+.logo{display:flex;align-items:center;gap:12px;font-weight:900;font-size:28px;letter-spacing:-.5px;position:relative;z-index:2}
+.logo-mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--coral),var(--yellow));display:grid;place-items:center;font-size:24px;box-shadow:0 10px 24px rgba(255,90,60,.4)}
+.auth-hero{position:relative;z-index:2;max-width:520px}
+.auth-hero h1{font-size:56px;line-height:.95;letter-spacing:-2px;font-weight:900}
+.auth-hero h1 span{color:var(--yellow)}
+.auth-hero p{margin-top:18px;font-size:17px;line-height:1.6;color:#FFE9D6}
+.mini-stats{display:flex;gap:28px;margin-top:28px}
+.mini-stats b{font-size:22px;display:block}
+.mini-stats span{font-size:13px;color:#FFD9C2}
+.auth-art{display:flex;gap:10px;margin-top:30px;position:relative;z-index:2}
+.auth-art img{width:110px;height:140px;object-fit:cover;border-radius:16px;border:3px solid rgba(255,255,255,.25)}
+.auth-art img:nth-child(2){transform:translateY(14px)}
+.auth-art img:nth-child(3){transform:translateY(-6px)}
+.auth-right{background:var(--cream);padding:36px 42px;display:flex;align-items:center;justify-content:center}
+.auth-box{width:100%;max-width:420px}
+.auth-box h2{font-size:30px;letter-spacing:-1px}
+.auth-box .sub{color:var(--muted);margin:8px 0 24px;line-height:1.5}
+.btn{width:100%;padding:15px 18px;border-radius:14px;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;transition:.2s}
+.btn:active{transform:scale(.98)}
+.btn-coral{background:var(--coral);color:#fff;box-shadow:0 10px 24px rgba(255,90,60,.35)}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-white{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn-outline{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:20px 0}
+.divider:before,.divider:after{content:"";flex:1;height:1px;background:var(--line)}
+.field{margin-bottom:14px}
+.field label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
+.field input,.field textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:15px}
+.field input:focus,.field textarea:focus{border-color:var(--coral)}
+.photo-row{display:flex;align-items:center;gap:14px;background:#fff;border:1.5px dashed #E8D9C6;padding:12px;border-radius:14px;margin-bottom:14px}
+.photo-preview{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#FFE8D6;display:grid;place-items:center;font-size:26px;overflow:hidden;flex-shrink:0}
+.photo-preview img{width:100%;height:100%;object-fit:cover}
+.hidden{display:none!important}
+.error{color:#D92D20;font-size:13px;margin:6px 0}
+.success{color:#067647;font-size:13px;margin:6px 0}
+.small{font-size:13px;color:var(--muted);text-align:center;margin-top:16px;line-height:1.5}
+
+/* APP SHELL */
+#appScreen{min-height:100vh}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(255,247,238,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;justify-content:space-between}
+.topbar .logo{font-size:22px;color:var(--ink)}
+.topbar .logo-mark{width:36px;height:36px;border-radius:10px;font-size:19px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:18px;position:relative}
+.badge{position:absolute;top:-2px;right:-2px;background:var(--coral);color:#fff;font-size:10px;font-weight:800;width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:240px 1fr 320px;gap:22px;padding:20px 18px 90px}
+.sidenav{position:sticky;top:76px;height:fit-content}
+.nav-item{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;font-weight:700;width:100%;text-align:left;margin-bottom:4px;color:#5A5148}
+.nav-item.active{background:var(--ink);color:#fff}
+.nav-item:hover{background:#FFF0E0}
+.nav-item.active:hover{background:var(--ink)}
+.create-card{background:linear-gradient(135deg,var(--coral),var(--purple));color:#fff;border-radius:18px;padding:18px;margin-top:16px}
+.create-card h3{font-size:17px}
+.create-card p{font-size:13px;opacity:.9;margin:6px 0 12px;line-height:1.4}
+.create-card button{background:#fff;color:var(--ink);padding:10px 14px;border-radius:10px;font-weight:800;width:100%}
+.main-col{min-width:0}
+.right-col{position:sticky;top:76px;height:fit-content}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:16px}
+.card h3{font-size:15px;margin-bottom:12px}
+.suggest{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.suggest img{width:42px;height:42px;border-radius:50%;object-fit:cover}
+.suggest .name{font-weight:800;font-size:14px}
+.suggest .handle{font-size:12px;color:var(--muted)}
+.follow-btn{margin-left:auto;background:var(--ink);color:#fff;padding:8px 14px;border-radius:20px;font-weight:800;font-size:13px}
+.follow-btn.following{background:#F2EDE6;color:var(--ink);border:1px solid var(--line)}
+
+/* Stories */
+.stories{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px}
+.story{text-align:center;flex-shrink:0;cursor:pointer}
+.story-ring{width:66px;height:66px;border-radius:50%;padding:3px;background:linear-gradient(45deg,var(--coral),var(--yellow),var(--purple))}
+.story-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid #fff}
+.story span{font-size:11px;font-weight:700;display:block;margin-top:5px;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Post */
+.post{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:18px}
+.post-head{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.post-head img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.post-head .name{font-weight:800;font-size:14px}
+.post-head .time{font-size:12px;color:var(--muted)}
+.post-media{position:relative;background:#000;cursor:pointer}
+.post-media img,.post-media video{width:100%;max-height:520px;object-fit:cover}
+.heart-pop{position:absolute;inset:0;display:grid;place-items:center;font-size:90px;opacity:0;pointer-events:none;filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))}
+.heart-pop.show{animation:pop .7s ease}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}30%{opacity:1;transform:scale(1.2)}60%{transform:scale(.95)}100%{opacity:0;transform:scale(1.1)}}
+.post-actions{display:flex;gap:6px;padding:10px 12px 4px;align-items:center}
+.action-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:22px}
+.action-btn.liked{color:#FF2D55}
+.post-body{padding:4px 14px 14px}
+.caption{font-size:14px;line-height:1.5}
+.caption b{margin-right:6px}
+.comments{margin-top:8px}
+.comment{font-size:13px;margin-top:5px;color:#3A332C}
+.comment b{margin-right:6px}
+.comment-input{display:flex;gap:8px;margin-top:10px}
+.comment-input input{flex:1;border:1px solid var(--line);border-radius:20px;padding:9px 12px;font-size:13px}
+.comment-input button{color:var(--coral);font-weight:800;font-size:13px}
+
+/* Explore */
+.searchbar{display:flex;gap:8px;margin-bottom:16px}
+.searchbar input{flex:1;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid-item{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;cursor:pointer;background:#EEE}
+.grid-item img{width:100%;height:100%;object-fit:cover}
+.grid-item .overlay{position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.65));color:#fff;display:flex;align-items:flex-end;padding:10px;font-size:12px;font-weight:700;opacity:0;transition:.2s}
+.grid-item:hover .overlay{opacity:1}
+.chip-row{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.chip{padding:8px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:13px;white-space:nowrap}
+.chip.active{background:var(--ink);color:#fff}
+
+/* Reels */
+.reels-wrap{height:calc(100vh - 170px);min-height:520px;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:22px;background:#000}
+.reel{height:100%;scroll-snap-align:start;position:relative;display:flex;align-items:center;justify-content:center;background:#000}
+.reel video{width:100%;height:100%;object-fit:cover}
+.reel-info{position:absolute;left:14px;bottom:18px;right:76px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.reel-info .user{display:flex;align-items:center;gap:8px;font-weight:800;margin-bottom:8px}
+.reel-info .user img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+.reel-actions{position:absolute;right:10px;bottom:18px;display:flex;flex-direction:column;gap:16px;align-items:center;color:#fff}
+.reel-actions button{color:#fff;text-align:center;font-size:11px;font-weight:800}
+.reel-actions .circle{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);display:grid;place-items:center;font-size:22px;margin:0 auto 4px;color:#fff}
+.reel-actions .circle .icon{stroke:#fff}
+.reel-actions .circle .icon path{stroke:#fff}
+
+/* Profile */
+.profile-head{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:16px}
+.profile-top{display:flex;gap:20px;align-items:center}
+.avatar-big{width:96px;height:96px;border-radius:50%;object-fit:cover;border:4px solid #FFE8D6;flex-shrink:0}
+.stats{display:flex;gap:26px;margin-left:auto;text-align:center}
+.stats b{font-size:20px;display:block}
+.stats span{font-size:12px;color:var(--muted);font-weight:700}
+.profile-name{font-size:22px;font-weight:900;letter-spacing:-.5px}
+.handle{color:var(--muted);font-size:14px}
+.bio{margin-top:8px;line-height:1.5;font-size:14px;max-width:520px}
+.social-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.social-btn{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:30px;color:#fff;font-weight:800;font-size:13px}
+.social-btn .icon{stroke:#fff}
+.social-btn.add .icon{stroke:var(--icon)}
+.social-btn.ig{background:linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)}
+.social-btn.wa{background:var(--green)}
+.social-btn.fb{background:var(--blue)}
+.social-btn.yt{background:#FF0000}
+.social-btn.add{background:#FFF7EE;color:var(--ink);border:1.5px dashed #D9C7B0}
+.profile-actions{display:flex;gap:8px;margin-top:16px}
+.profile-actions button{flex:1;padding:12px;border-radius:12px;font-weight:800}
+.tabs{display:flex;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.tabs button{flex:1;padding:13px;font-weight:800;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs button.active{color:var(--ink);border-bottom:3px solid var(--coral)}
+
+/* Bottom nav mobile */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:60;justify-content:space-around}
+.bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--muted);padding:6px 10px;border-radius:12px}
+.bottom-nav button.active{color:var(--coral)}
+.bottom-nav .ic{font-size:22px}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:grid;place-items:center;padding:16px}
+.modal-box{background:#fff;border-radius:22px;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;padding:22px}
+.modal-box h2{font-size:20px;margin-bottom:6px}
+.modal-box .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+.close-x{float:right;width:36px;height:36px;border-radius:50%;background:#F6F1EA;display:grid;place-items:center;font-size:18px}
+.upload-zone{border:2px dashed #E8D9C6;border-radius:16px;padding:22px;text-align:center;background:#FFF9F2;cursor:pointer;margin-bottom:14px}
+.upload-zone:hover{border-color:var(--coral)}
+.preview-media{width:100%;max-height:320px;object-fit:cover;border-radius:14px;margin-bottom:12px}
+.type-toggle{display:flex;gap:8px;margin-bottom:14px}
+.type-toggle button{flex:1;padding:11px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;background:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
+.type-toggle button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:13px 20px;border-radius:30px;font-weight:700;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:14px}
+.user-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F6F1EA}
+.user-row img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+.empty{text-align:center;padding:36px 16px;color:var(--muted)}
+.empty .big{font-size:44px;margin-bottom:10px}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:110;display:grid;place-items:center;padding:16px}
+.viewer img,.viewer video{max-width:100%;max-height:88vh;border-radius:16px}
+.viewer .close{position:absolute;top:18px;right:18px;color:#fff;font-size:28px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center}
+
+/* UNIICONS LINE STYLE - like your Pinterest photo */
+:root{--icon:#2B3440}
+body.dark{--icon:#FFFFFF}
+.icon{width:22px;height:22px;stroke:var(--icon);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
+.icon-sm{width:18px;height:18px}
+.icon-lg{width:26px;height:26px}
+.icon-btn .icon,.action-btn .icon,.nav-item .icon,.bottom-nav .icon{stroke:var(--icon)}
+.action-btn.liked .icon{fill:#FF2D55;stroke:#FF2D55}
+.action-btn{color:var(--icon)}
+.icon-btn{color:var(--icon)}
+.nav-item{color:var(--ink)}
+.nav-item .icon{stroke:var(--icon)}
+.nav-item.active .icon{stroke:#FFFFFF}
+body.dark .nav-item.active .icon{stroke:#000000}
+.bottom-nav button{color:var(--ink)}
+.bottom-nav button .icon{stroke:var(--icon)}
+.bottom-nav button.active .icon{stroke:var(--coral)}
+.bottom-nav button.active{color:var(--coral)}
+/* ICON COLOUR: Black in Light, White in Dark */
+.action-btn,.icon-btn,.nav-item,.bottom-nav button{color:var(--ink)}
+#themeToggle{font-size:19px;transition:.2s}
+#themeToggle:active{transform:scale(.9) rotate(15deg)}
+/* DARK MODE */
+body.dark{--cream:#0F0F0F;--card:#1C1C1E;--ink:#FFFFFF;--muted:#9E9E9E;--line:#2C2C2E;--coral:#FF6B4A;--coral2:#FF8A5B}
+body.dark .auth-right{background:#0F0F0F}
+body.dark .auth-box h2,body.dark .auth-box .sub{color:#fff}
+body.dark .btn-white{background:#1C1C1E;color:#fff;border-color:#2C2C2E}
+body.dark .btn-outline{color:#fff;border-color:#fff}
+body.dark .field label{color:#fff}
+body.dark .field input,body.dark .field textarea,body.dark .searchbar input,body.dark .comment-input input{background:#1C1C1E;color:#fff;border-color:#2C2C2E}
+body.dark .field input::placeholder,body.dark .field textarea::placeholder,body.dark .searchbar input::placeholder,body.dark .comment-input input::placeholder{color:#8A8A8A}
+body.dark .photo-row,body.dark .upload-zone{background:#1C1C1E;border-color:#3A3A3C;color:#fff}
+body.dark .topbar{background:rgba(15,15,15,.94);border-color:#2C2C2E}
+body.dark .topbar .logo{color:#fff}
+body.dark .icon-btn{background:#1C1C1E;border-color:#2C2C2E;color:#fff}
+body.dark .card,body.dark .post,body.dark .profile-head,body.dark .tabs{background:#1C1C1E;border-color:#2C2C2E;color:#fff}
+body.dark .card h3,body.dark .post-head .name,body.dark .profile-name{color:#fff}
+body.dark .nav-item{color:#D1D1D1}
+body.dark .nav-item:hover{background:#2C2C2E}
+body.dark .nav-item.active{background:#FFFFFF;color:#000000}
+body.dark .bottom-nav{background:#1C1C1E;border-color:#2C2C2E}
+body.dark .bottom-nav button{color:#9E9E9E}
+body.dark .bottom-nav button.active{color:#FF6B4A}
+body.dark .modal-box{background:#1C1C1E;color:#fff}
+body.dark .modal-box h2,body.dark .modal-box .sub{color:#fff}
+body.dark .close-x{background:#2C2C2E;color:#fff}
+body.dark .chip{background:#1C1C1E;color:#fff;border-color:#2C2C2E}
+body.dark .chip.active{background:#FFFFFF;color:#000000}
+body.dark .type-toggle button{background:#1C1C1E;color:#fff;border-color:#2C2C2E}
+body.dark .type-toggle button.active{background:#FFFFFF;color:#000000}
+body.dark .follow-btn.following{background:#2C2C2E;color:#fff;border-color:#2C2C2E}
+body.dark .comment{color:#E0E0E0}
+body.dark .caption{color:#fff}
+body.dark .story-ring img{border-color:#1C1C1E}
+body.dark .story span{color:#fff}
+body.dark .avatar-big{border-color:#2C2C2E}
+body.dark .social-btn.add{background:#1C1C1E;color:#fff;border-color:#555}
+body.dark .user-row{border-color:#2C2C2E}
+body.dark .grid-item{background:#2C2C2E}
+body.dark .action-btn{color:#FFFFFF}
+body.dark .action-btn.liked{color:#FF2D55}
+body.dark .tabs button{color:#9E9E9E}
+body.dark .tabs button.active{color:#fff}
+body.dark .empty{color:#9E9E9E}
+body.dark .divider{color:#9E9E9E}
+body.dark .divider:before,body.dark .divider:after{background:#2C2C2E}
+body.dark .small{color:#9E9E9E}
+body.dark .create-card p{color:#fff}
+body.dark .suggest .handle,body.dark .post-head .time,body.dark .handle{color:#9E9E9E}
+body.dark .profile-actions .btn-white{background:#1C1C1E;color:#fff;border-color:#2C2C2E}
+body.dark .toast{background:#FFFFFF;color:#000000}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.sidenav,.right-col{display:none}.bottom-nav{display:flex}.layout{padding-bottom:90px}}
+@media(max-width:640px){#authScreen{grid-template-columns:1fr}.auth-left{padding:28px 22px}.auth-hero h1{font-size:40px}.auth-art img{width:84px;height:108px}.auth-right{padding:22px}.profile-top{flex-direction:column;text-align:center}.stats{margin:10px auto 0}.profile-actions{flex-direction:column}.grid{grid-template-columns:repeat(2,1fr)}.reels-wrap{height:calc(100vh - 190px)}}
+</style>
+</head>
+<body>
+
+<!-- Firebase SDK: real email/password authentication, Firestore data, and Cloud Storage -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig={apiKey:"AIzaSyAdaVgYEuAWk90qKPPrtClCSzBJWDDV2FU",authDomain:"painter-a91a3.firebaseapp.com",projectId:"painter-a91a3",storageBucket:"painter-a91a3.firebasestorage.app",messagingSenderId:"417009994255",appId:"1:417009994255:web:09cb5d2923540cfc5eb17a"};
+try{firebase.initializeApp(firebaseConfig);window.painterAuth=firebase.auth();window.painterDb=firebase.firestore();window.painterFirebaseReady=true;}catch(e){console.error('Painter Firebase setup error',e);window.painterFirebaseReady=false;}
+</script>
+<script type="importmap">{"imports":{"@vercel/blob/client":"https://esm.sh/@vercel/blob@2.9.0/client"}}</script>
+<script type="module">
+window.painterBlobSdkReady=import('@vercel/blob/client').then(m=>{window.painterBlobUpload=m.upload;return true}).catch(e=>{console.warn('Painter Blob SDK not loaded yet',e);return false});
+</script>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen">
+  <div class="auth-left">
+    <div class="logo"><div class="logo-mark">🎨</div> Painter</div>
+    <div class="auth-hero">
+      <h1>Share your<br><span>art</span> with<br>the world.</h1>
+      <p>Painter is a social app for painters & artists. Upload paintings, photos and Reels, get followers, and connect your Instagram, WhatsApp, Facebook & YouTube.</p>
+      <div class="mini-stats"><div><b>12k+</b><span>Artists</span></div><div><b>48k</b><span>Artworks</span></div><div><b>1.2M</b><span>Likes</span></div></div>
+      <div class="auth-art">
+        <img src="https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=400&q=80" alt="art">
+        <img src="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400&q=80" alt="art">
+        <img src="https://images.unsplash.com/photo-1549289524-06cf8837ace5?w=400&q=80" alt="art">
+      </div>
+    </div>
+    <p style="position:relative;z-index:2;font-size:13px;color:#FFD9C2">Made for artists • Free forever • No coding needed</p>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-box" id="authStep1">
+      <h2>Welcome to Painter 👋</h2>
+      <p class="sub">Create your artist profile in 1 minute. Start with your Gmail — then add username, name, password & photo.</p>
+      <button class="btn btn-white" onclick="showGmail('signup')" style="margin-bottom:12px">
+        <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+        Continue with Gmail
+      </button>
+      <button class="btn btn-coral" onclick="showGmail('login')">Login with Gmail</button>
+      <p class="small">Secure sign-in powered by Firebase. Use your Gmail address and a password.</p>
+      <div id="authError"></div>
+    </div>
+
+    <div class="auth-box hidden" id="authStepGmail">
+      <button onclick="backToStep1()" style="font-weight:800;margin-bottom:14px">← Back</button>
+      <h2 id="gmailTitle">Sign up with Gmail</h2>
+      <p class="sub">Enter your Gmail address. Next step: create username, name, password & profile photo.</p>
+      <div class="field"><label>Gmail address</label><input id="gmailInput" type="email" placeholder="you@gmail.com" onkeydown="if(event.key==='Enter')gmailContinue()"></div>
+      <div id="gmailError" class="error"></div>
+      <button class="btn btn-coral" onclick="gmailContinue()">Continue →</button>
+      <p class="small">🔒 Use a real Gmail like <b>yourname@gmail.com</b></p>
+    </div>
+
+    <div class="auth-box hidden" id="authStepCreate">
+      <button onclick="backToStep1()" style="font-weight:800;margin-bottom:14px">← Back</button>
+      <h2>Create your account</h2>
+      <p class="sub">Almost done! Add your artist details. You can change everything later in Profile.</p>
+      <div class="photo-row">
+        <div class="photo-preview" id="photoPreview"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></div>
+        <div style="flex:1"><b style="font-size:14px">Profile photo</b><div style="font-size:12px;color:var(--muted);margin:3px 0 8px">Tap to upload your photo</div>
+        <label class="btn btn-dark" style="padding:9px 14px;width:auto;display:inline-flex;font-size:13px">📷 Upload Photo<input type="file" accept="image/*" hidden onchange="handlePhoto(this)"></label></div>
+      </div>
+      <div class="field"><label>Username (unique)</label><input id="usernameInput" placeholder="e.g. aarav.paints" oninput="checkUsername()"><div id="userHint" style="font-size:12px;margin-top:4px"></div></div>
+      <div class="field"><label>Display name</label><input id="nameInput" placeholder="e.g. Aarav Sharma"></div>
+      <div class="field"><label>Password</label><input id="passInput" type="password" placeholder="Minimum 6 characters"></div>
+      <div class="field"><label>Bio (optional)</label><textarea id="bioInput" rows="2" placeholder="I paint landscapes, portraits..."></textarea></div>
+      <div id="createError" class="error"></div>
+      <button class="btn btn-coral" onclick="createAccount()">Create Account 🎉</button>
+    </div>
+
+    <div class="auth-box hidden" id="authStepLogin">
+      <button onclick="backToStep1()" style="font-weight:800;margin-bottom:14px">← Back</button>
+      <h2>Welcome back!</h2>
+      <p class="sub" id="loginSub">Enter your password to login.</p>
+      <div class="field"><label>Password</label><input id="loginPass" type="password" placeholder="Your password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div id="loginError" class="error"></div>
+      <button class="btn btn-coral" onclick="doLogin()">Login →</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="appScreen" class="hidden">
+  <div class="topbar">
+    <div class="logo"><div class="logo-mark">🎨</div> Painter</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Dark / Light Mode"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      <button class="icon-btn" onclick="switchView('explore')" title="Search"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></button>
+      <button class="icon-btn" onclick="showToast('No new notifications')"><svg class="icon" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="badge">3</span></button>
+      <button class="icon-btn" onclick="switchView('profile')" id="topAvatarBtn" style="padding:0;overflow:hidden"><img id="topAvatar" style="width:100%;height:100%;object-fit:cover"></button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidenav">
+      <button class="nav-item active" data-nav="home" onclick="switchView('home')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg> Home</button>
+      <button class="nav-item" data-nav="explore" onclick="switchView('explore')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36z"/></svg> Explore</button>
+      <button class="nav-item" data-nav="reels" onclick="switchView('reels')"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 4v5M17 4v5M10 12l5 3-5 3z"/></svg> Reels</button>
+      <button class="nav-item" data-nav="profile" onclick="switchView('profile')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg> My Profile</button>
+      <button class="nav-item" onclick="openCreate()"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg> Create Post</button>
+      <button class="nav-item" onclick="logout()"><svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg> Logout</button>
+      <div class="create-card"><h3>🎨 Upload your art</h3><p>Share a painting photo or a painting video Reel. Get likes & followers!</p><button onclick="openCreate()">+ New Post / Reel</button></div>
+    </aside>
+
+    <main class="main-col">
+      <!-- HOME -->
+      <section id="view-home">
+        <div class="card" style="padding:14px"><div class="stories" id="storiesRow"></div></div>
+        <div id="feed"></div>
+      </section>
+
+      <!-- EXPLORE -->
+      <section id="view-explore" class="hidden">
+        <div class="searchbar"><input id="searchInput" placeholder="Search artists, paintings..." oninput="renderExplore()"><button class="btn btn-dark" style="width:auto;padding:12px 18px" onclick="renderExplore()">Search</button></div>
+        <div class="chip-row" id="chipRow"></div>
+        <div class="card"><h3 style="display:flex;align-items:center;gap:8px"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> Suggested Artists</h3><div id="suggestList"></div></div>
+        <div class="grid" id="exploreGrid"></div>
+      </section>
+
+      <!-- REELS -->
+      <section id="view-reels" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="font-size:22px;display:flex;align-items:center;gap:8px"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 4v5M17 4v5M10 12l5 3-5 3z"/></svg> Reels</h2><button class="btn btn-coral" style="width:auto;padding:10px 16px" onclick="openCreate('video')">+ Upload Reel</button></div>
+        <div class="reels-wrap" id="reelsWrap"></div>
+        <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:10px">Scroll up / down to watch next Reel • Double-tap to Like</p>
+      </section>
+
+      <!-- PROFILE -->
+      <section id="view-profile" class="hidden"><div id="profileContent"></div></section>
+
+      <!-- OTHER USER -->
+      <section id="view-user" class="hidden"><div id="userContent"></div></section>
+    </main>
+
+    <aside class="right-col">
+      <div class="card" id="myCard"></div>
+      <div class="card"><h3 style="display:flex;align-items:center;gap:8px"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg> Trending Paintings</h3><div id="trendingList"></div></div>
+      <p style="font-size:12px;color:var(--muted);text-align:center;line-height:1.6">Painter © 2026<br>Made for artists</p>
+    </aside>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="active" data-nav="home" onclick="switchView('home')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button data-nav="explore" onclick="switchView('explore')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36z"/></svg>Explore</button>
+    <button onclick="openCreate()"><span style="background:var(--coral);color:#fff;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-top:-18px;box-shadow:0 8px 20px rgba(255,90,60,.4)"><svg class="icon" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 5v14M5 12h14"/></svg></span>Create</button>
+    <button data-nav="reels" onclick="switchView('reels')"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 4v5M17 4v5M10 12l5 3-5 3z"/></svg>Reels</button>
+    <button data-nav="profile" onclick="switchView('profile')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Profile</button>
+  </nav>
+</div>
+
+<!-- CREATE MODAL -->
+<div id="createModal" class="modal hidden">
+  <div class="modal-box">
+    <button class="close-x" onclick="closeModal('createModal')">✕</button>
+    <h2>Create new post</h2><p class="sub">Upload image or video. Videos will appear as Reels too!</p>
+    <div class="type-toggle"><button id="typeImage" class="active" onclick="setCreateType('image')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Image Post</button><button id="typeVideo" onclick="setCreateType('video')"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 4v5M17 4v5M10 12l5 3-5 3z"/></svg> Video / Reel</button></div>
+    <div class="upload-zone" onclick="document.getElementById('postFile').click()">
+      <div style="display:grid;place-items:center;margin-bottom:8px"><svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M16 16l-4-4-4 4M12 12v9"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg></div><b>Tap to upload</b><div style="font-size:13px;color:var(--muted);margin-top:4px" id="uploadHint">JPG, PNG • Painting photo</div>
+      <input type="file" id="postFile" hidden onchange="handlePostFile(this)">
+    </div>
+    <div id="postPreviewWrap"></div>
+    <div class="field"><label>Caption</label><textarea id="postCaption" rows="3" placeholder="Describe your painting... #art #painting"></textarea></div>
+    <div class="field"><label>Location (optional)</label><input id="postLocation" placeholder="e.g. Bengaluru, India"></div>
+    <button class="btn btn-coral" onclick="publishPost()">Publish Post 🚀</button>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div id="editModal" class="modal hidden">
+  <div class="modal-box">
+    <button class="close-x" onclick="closeModal('editModal')">✕</button>
+    <h2>Edit Profile</h2><p class="sub">Add your social media URLs — they will show as buttons on your profile. Other users can tap to visit your account.</p>
+    <div class="photo-row"><div class="photo-preview" id="editPhotoPreview"></div><div><b>Profile photo</b><br><label class="btn btn-dark" style="padding:8px 12px;width:auto;display:inline-flex;font-size:13px;margin-top:6px">Change Photo<input type="file" accept="image/*" hidden onchange="handleEditPhoto(this)"></label></div></div>
+    <div class="field"><label>Display name</label><input id="editName"></div>
+    <div class="field"><label>Bio</label><textarea id="editBio" rows="2"></textarea></div>
+    <div style="background:#FFF7EE;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px">
+      <b>🔗 Your Social Media Links</b><p style="font-size:12px;color:var(--muted);margin:4px 0 12px">Paste full URL like https://instagram.com/yourname</p>
+      <div class="field"><label><svg class="icon icon-sm" viewBox="0 0 24 24" style="stroke:#fff"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg> Instagram URL</label><input id="editIg" placeholder="https://instagram.com/yourname"></div>
+      <div class="field"><label><svg class="icon icon-sm" viewBox="0 0 24 24" style="stroke:#fff"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg> WhatsApp URL</label><input id="editWa" placeholder="https://wa.me/919876543210"></div>
+      <div class="field"><label><svg class="icon icon-sm" viewBox="0 0 24 24" style="stroke:#fff"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg> Facebook URL</label><input id="editFb" placeholder="https://facebook.com/yourname"></div>
+      <div class="field"><label><svg class="icon icon-sm" viewBox="0 0 24 24" style="stroke:#fff"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg> YouTube URL</label><input id="editYt" placeholder="https://youtube.com/@yourchannel"></div>
+    </div>
+    <button class="btn btn-coral" onclick="saveProfile()">Save Profile ✓</button>
+  </div>
+</div>
+
+<!-- LIST MODAL -->
+<div id="listModal" class="modal hidden"><div class="modal-box"><button class="close-x" onclick="closeModal('listModal')">✕</button><h2 id="listTitle">Followers</h2><div id="listContent"></div></div></div>
+<!-- COMMENTS MODAL -->
+<div id="commentModal" class="modal hidden"><div class="modal-box"><button class="close-x" onclick="closeModal('commentModal')">✕</button><h2>Comments</h2><div id="commentList"></div><div class="comment-input"><input id="modalCommentInput" placeholder="Add a comment..."><button onclick="addModalComment()">Post</button></div></div></div>
+<div id="viewer" class="viewer hidden"><button class="close" onclick="closeViewer()">✕</button><div id="viewerContent"></div></div>
+<div id="toastWrap"></div>
+
+<script>
+// ---------- DATA ----------
+let users=[],posts=[],follows={},currentUser=null,pendingGmail='',pendingPhoto='',editPhoto='',createType='image',createMedia='',createFile=null,currentCommentPost=null,activeChip='All',viewingUserId=null;
+let cloudReady=false;
+// Media uploads stay off on the local preview and turn on only when deployed on Vercel, where the authenticated Blob API is available.
+let MEDIA_UPLOADS_ENABLED=false;
+function saveAll(){localStorage.setItem('painter_theme',localStorage.getItem('painter_theme')||'light');}
+async function loadAll(){
+  if(!window.painterFirebaseReady||!window.painterAuth.currentUser)throw new Error('Painter could not connect to Firebase. Check your internet connection and Firebase settings.');
+  const [profileSnap,postSnap]=await Promise.all([painterDb.collection('profiles').get(),painterDb.collection('posts').orderBy('createdAt','desc').get()]);
+  users=profileSnap.docs.map(d=>({id:d.id,...d.data()}));window.painterProfileMissing=false;
+  posts=await Promise.all(postSnap.docs.map(async d=>{
+    const data={id:d.id,...d.data()};
+    const [likesSnap,commentsSnap]=await Promise.all([d.ref.collection('likes').get(),d.ref.collection('comments').orderBy('createdAt','asc').get()]);
+    data.likes=likesSnap.docs.map(x=>x.id);data.comments=commentsSnap.docs.map(x=>({userId:x.data().userId,text:x.data().text}));return data;
+  }));
+  follows={};
+  await Promise.all(users.map(async u=>{const snap=await painterDb.collection('follows').doc(u.id).collection('following').get();follows[u.id]=snap.docs.map(d=>d.id)}));
+  currentUser=users.find(u=>u.id===painterAuth.currentUser.uid)||null;
+  if(!currentUser){window.painterProfileMissing=true;throw new Error('Your Painter profile is not set up yet. Please finish creating your account.');}
+  cloudReady=true;
+}
+function getUser(id){return users.find(u=>u.id===id)}
+function myFollows(){return follows[currentUser.id]||[]}
+function followersOf(uid){return Object.keys(follows).filter(k=>(follows[k]||[]).includes(uid))}
+function isFollowing(uid){return myFollows().includes(uid)}
+function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function firebaseMessage(e){const c=e&&e.code||'';return ({'auth/email-already-in-use':'This Gmail already has a Painter account. Choose Login.','auth/invalid-email':'Please enter a valid Gmail address.','auth/weak-password':'Password must be at least 6 characters.','auth/user-not-found':'No account found. Please sign up first.','auth/wrong-password':'Wrong password. Please try again.','auth/invalid-credential':'Gmail or password is incorrect.','auth/too-many-requests':'Too many attempts. Please wait a little and try again.','permission-denied':'Firebase security rules are not ready yet. Please ask me to help set them up.','storage/unauthorized':'Firebase Storage is not enabled or its rules are not configured.','media-billing-required':'Media upload is unavailable in this preview. Deploy Painter to Vercel and connect its Blob store.'}[c]||e.message||'Something went wrong. Please try again.')}
+async function uploadDataUrl(dataOrFile,path){if(!dataOrFile)return '';if(typeof dataOrFile==='string'&&!dataOrFile.startsWith('data:'))return dataOrFile;if(!MEDIA_UPLOADS_ENABLED){const e=new Error('Media upload is unavailable in this preview. Deploy Painter to Vercel and connect its Blob store.');e.code='media-billing-required';throw e}const ready=await window.painterBlobSdkReady;if(!ready||!window.painterBlobUpload)throw new Error('Painter media service is not deployed yet.');const file=dataOrFile instanceof Blob?dataOrFile:await (await fetch(dataOrFile)).blob();const ext=(file.type.split('/')[1]||'bin').replace('jpeg','jpg').replace('quicktime','mov');const idToken=await painterAuth.currentUser.getIdToken();const result=await window.painterBlobUpload(`${path}.${ext}`,file,{access:'public',handleUploadUrl:'/api/blob-upload',clientPayload:JSON.stringify({idToken})});return result.url}
+// ---------- REAL FIREBASE AUTH ----------
+function showGmail(mode){document.getElementById('authStep1').classList.add('hidden');document.getElementById('authStepGmail').classList.remove('hidden');document.getElementById('gmailTitle').textContent=mode==='login'?'Login with Gmail':'Sign up with Gmail';window._authMode=mode;setTimeout(()=>document.getElementById('gmailInput').focus(),100)}
+function backToStep1(){['authStepGmail','authStepCreate','authStepLogin'].forEach(id=>document.getElementById(id).classList.add('hidden'));document.getElementById('authStep1').classList.remove('hidden')}
+function gmailContinue(){
+  const g=document.getElementById('gmailInput').value.trim().toLowerCase();const err=document.getElementById('gmailError');
+  if(!g.endsWith('@gmail.com')){err.textContent='Please enter a valid Gmail like yourname@gmail.com';return}
+  pendingGmail=g;err.textContent='';
+  if(window._authMode==='login'){
+    document.getElementById('authStepGmail').classList.add('hidden');document.getElementById('authStepLogin').classList.remove('hidden');document.getElementById('loginSub').textContent='Enter the password for '+g+'.';return;
+  }
+  document.getElementById('authStepGmail').classList.add('hidden');document.getElementById('authStepCreate').classList.remove('hidden');
+}
+async function checkUsername(){
+  const v=document.getElementById('usernameInput').value.trim().toLowerCase();const h=document.getElementById('userHint');
+  if(!v){h.textContent='';return}if(!/^[a-z0-9._]{3,}$/.test(v)){h.innerHTML='<span style="color:#D92D20">Use letters, numbers, . _ (min 3)</span>';return}
+  if(!painterAuth.currentUser){h.innerHTML='<span style="color:var(--muted)">We’ll check availability when you create your account.</span>';return}
+  h.textContent='Checking username…';try{const q=await painterDb.collection('profiles').where('username','==',v).limit(1).get();h.innerHTML=q.empty?'<span style="color:#067647">Username available</span>':'<span style="color:#D92D20">Username taken</span>'}catch(e){h.innerHTML='<span style="color:#D92D20">Could not check yet — try again</span>'}
+}
+function handlePhoto(input){if(!MEDIA_UPLOADS_ENABLED){input.value='';showToast('Profile-photo uploads will work after the Vercel Blob store is connected.');return}const f=input.files[0];if(!f)return;if(f.size>5*1024*1024){showToast('Profile photo must be under 5 MB');input.value='';return}const r=new FileReader();r.onload=e=>{pendingPhoto=e.target.result;document.getElementById('photoPreview').innerHTML=`<img src="${pendingPhoto}">`};r.readAsDataURL(f)}
+async function createAccount(){
+  const username=document.getElementById('usernameInput').value.trim().toLowerCase(),name=document.getElementById('nameInput').value.trim(),pass=document.getElementById('passInput').value,bio=document.getElementById('bioInput').value.trim(),err=document.getElementById('createError');
+  if(!username||!name||!pass){err.textContent='Please fill username, name and password.';return}if(!/^[a-z0-9._]{3,}$/.test(username)){err.textContent='Use a username with 3+ letters, numbers, dots or underscores.';return}if(pass.length<6){err.textContent='Password must be at least 6 characters.';return}
+  const btn=document.querySelector('#authStepCreate .btn-coral');btn.disabled=true;btn.textContent='Creating your secure account…';err.textContent='';window._creatingAccount=true;
+  try{
+    const existingAuth=painterAuth.currentUser;const cred=existingAuth?{user:existingAuth}:await painterAuth.createUserWithEmailAndPassword(pendingGmail,pass);const uid=cred.user.uid;
+    const taken=await painterDb.collection('profiles').where('username','==',username).limit(1).get();if(!taken.empty)throw new Error('That username is already taken. Try another; your sign-in is kept while you choose a different name.');
+    let photo=pendingPhoto||'https://i.pravatar.cc/200?u='+encodeURIComponent(username);if(pendingPhoto)photo=await uploadDataUrl(pendingPhoto,`users/${uid}/avatars/profile`);
+    const profile={gmail:pendingGmail,username,name,photo,bio:bio||'Artist on Painter',socials:{},createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+    await painterDb.collection('profiles').doc(uid).set(profile);await painterDb.collection('follows').doc(uid).set({uid});
+    await loadAll();enterApp();showToast('Account created securely. Welcome to Painter, '+name.split(' ')[0]+'!');
+  }catch(e){err.textContent=firebaseMessage(e)}finally{window._creatingAccount=false;btn.disabled=false;btn.textContent='Create Account 🎉'}
+}
+async function doLogin(){
+  const pass=document.getElementById('loginPass').value,err=document.getElementById('loginError');if(!pass){err.textContent='Enter your password.';return}err.textContent='Signing in…';
+  try{await painterAuth.signInWithEmailAndPassword(pendingGmail,pass);await loadAll();enterApp();showToast('Welcome back to Painter!')}catch(e){err.textContent=firebaseMessage(e)}
+}
+function demoLogin(){showToast('Demo accounts are turned off. Create your own secure account.');}
+async function logout(){try{await painterAuth.signOut()}finally{location.reload()}}
+function enterApp(){
+  document.getElementById('authScreen').classList.add('hidden');document.getElementById('appScreen').classList.remove('hidden');
+  document.getElementById('topAvatar').src=currentUser.photo||'';renderAll();switchView('home');
+}
+// ---------- NAV ----------
+function switchView(v){
+  ['home','explore','reels','profile','user'].forEach(x=>document.getElementById('view-'+x).classList.toggle('hidden',x!==v));
+  document.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===v));
+  if(v==='home')renderFeed();if(v==='explore')renderExplore();if(v==='reels')renderReels();if(v==='profile')renderProfile();
+  window.scrollTo({top:0});
+}
+function renderAll(){renderStories();renderFeed();renderExplore();renderReels();renderProfile();renderSidebar();}
+
+// ---------- RENDER ----------
+function renderStories(){
+  const row=document.getElementById('storiesRow');
+  row.innerHTML=`<div class="story" onclick="openCreate()"><div class="story-ring" style="background:#E8D9C6"><img src="${currentUser.photo}"></div><span>Your story</span></div>`+
+  users.filter(u=>u.id!==currentUser.id).map(u=>`<div class="story" onclick="openUser('${u.id}')"><div class="story-ring"><img src="${u.photo}"></div><span>${esc(u.name.split(' ')[0])}</span></div>`).join('');
+}
+function postCard(p){
+  const u=getUser(p.userId);if(!u)return'';
+  const liked=p.likes.includes(currentUser.id);
+  const media=p.type==='video'?`<video src="${p.media}" controls playsinline preload="metadata"></video>`:`<img src="${p.media}" onclick="openViewer('${p.id}')">`;
+  return `<article class="post">
+    <div class="post-head"><img src="${u.photo}" onclick="openUser('${u.id}')" style="cursor:pointer"><div><div class="name">${esc(u.name)} <span style="color:var(--muted);font-weight:600">@${esc(u.username)}</span></div><div class="time">${esc(p.location||'')} • ${p.time}</div></div>
+    ${u.id!==currentUser.id?`<button class="follow-btn ${isFollowing(u.id)?'following':''}" style="margin-left:auto" onclick="toggleFollow('${u.id}')">${isFollowing(u.id)?'Following':'Follow'}</button>`:''}</div>
+    <div class="post-media" ondblclick="doubleLike('${p.id}',this)">${media}<div class="heart-pop" style="color:#FF2D55"><svg class="icon" viewBox="0 0 24 24" style="width:90px;height:90px;stroke:#FF2D55;fill:#FF2D55"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div></div>
+    <div class="post-actions">
+      <button class="action-btn ${liked?'liked':''}" onclick="toggleLike('${p.id}')"><svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>
+      <button class="action-btn" onclick="openComments('${p.id}')"><svg class="icon" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg></button>
+      <button class="action-btn" onclick="sharePost('${p.id}')"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg></button>
+      <button class="action-btn" style="margin-left:auto" onclick="showToast('Saved to collection')"><svg class="icon" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+    </div>
+    <div class="post-body"><div class="caption"><b>${esc(u.username)}</b>${esc(p.caption)}</div>
+    <div style="font-weight:800;font-size:13px;margin-top:6px">${p.likes.length} likes</div>
+    <div class="comments">${p.comments.slice(-2).map(c=>{const cu=getUser(c.userId);return `<div class="comment"><b>${cu?esc(cu.username):'user'}</b>${esc(c.text)}</div>`}).join('')}
+    ${p.comments.length>2?`<button onclick="openComments('${p.id}')" style="color:var(--muted);font-size:13px;margin-top:4px">View all ${p.comments.length} comments</button>`:''}</div>
+    <div class="comment-input"><input id="c-${p.id}" placeholder="Add a comment..." onkeydown="if(event.key==='Enter')addComment('${p.id}')"><button onclick="addComment('${p.id}')">Post</button></div>
+    </div></article>`;
+}
+function renderFeed(){document.getElementById('feed').innerHTML=posts.length?posts.map(postCard).join(''):`<div class="card empty"><div class="big">🎨</div><b>No posts yet</b><p>Follow artists & upload your first painting!</p></div>`}
+function renderExplore(){
+  const q=(document.getElementById('searchInput')?.value||'').toLowerCase();
+  const chips=['All','Paintings','Watercolor','Sketch','Reels','Artists'];
+  document.getElementById('chipRow').innerHTML=chips.map(c=>`<button class="chip ${activeChip===c?'active':''}" onclick="activeChip='${c}';renderExplore()">${c}</button>`).join('');
+  document.getElementById('suggestList').innerHTML=users.filter(u=>u.id!==currentUser.id).map(u=>`<div class="suggest"><img src="${u.photo}" onclick="openUser('${u.id}')" style="cursor:pointer"><div><div class="name">${esc(u.name)}</div><div class="handle">@${esc(u.username)}</div></div><button class="follow-btn ${isFollowing(u.id)?'following':''}" onclick="toggleFollow('${u.id}')">${isFollowing(u.id)?'Following':'Follow'}</button></div>`).join('');
+  let list=posts.filter(p=>{
+    const u=getUser(p.userId);const matchQ=!q||p.caption.toLowerCase().includes(q)||(u&&u.name.toLowerCase().includes(q))||(u&&u.username.includes(q));
+    const matchC=activeChip==='All'||(activeChip==='Reels'&&p.type==='video')||(activeChip==='Artists'&&false)||(activeChip!=='Reels'&&p.caption.toLowerCase().includes(activeChip.toLowerCase().replace('s','')));
+    return matchQ&&matchC;
+  });
+  document.getElementById('exploreGrid').innerHTML=list.map(p=>{const u=getUser(p.userId);return `<div class="grid-item" onclick="openViewer('${p.id}')">${p.type==='video'?`<video src="${p.media}" muted preload="metadata" style="width:100%;height:100%;object-fit:cover"></video><span style="position:absolute;top:8px;right:8px;color:#fff;background:rgba(0,0,0,.5);border-radius:50%;width:28px;height:28px;display:grid;place-items:center"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 4v5M17 4v5M10 12l5 3-5 3z"/></svg></span>`:`<img src="${p.media}">`}<div class="overlay"><svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> ${p.likes.length} • ${esc(u?u.name:'')}</div></div>`}).join('')||`<div class="empty" style="grid-column:1/-1"><div class="big" style="display:grid;place-items:center"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></div>No results found</div>`;
+}
+function renderReels(){
+  const vids=posts.filter(p=>p.type==='video');
+  document.getElementById('reelsWrap').innerHTML=vids.length?vids.map(p=>{const u=getUser(p.userId);const liked=p.likes.includes(currentUser.id);return `<div class="reel" ondblclick="doubleLike('${p.id}',this)">
+    <video src="${p.media}" loop muted playsinline autoplay></video>
+    <div class="reel-info"><div class="user"><img src="${u.photo}"> @${esc(u.username)} ${u.id!==currentUser.id?`<button class="follow-btn ${isFollowing(u.id)?'following':''}" style="padding:6px 12px;font-size:12px" onclick="toggleFollow('${u.id}')">${isFollowing(u.id)?'Following':'Follow'}</button>`:''}</div><div style="font-size:14px">${esc(p.caption)}</div><div style="font-size:12px;margin-top:6px">Original audio • Painter</div></div>
+    <div class="reel-actions"><button onclick="toggleLike('${p.id}')"><span class="circle"><svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>${p.likes.length}</button><button onclick="openComments('${p.id}')"><span class="circle"><svg class="icon" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg></span>${p.comments.length}</button><button onclick="sharePost('${p.id}')"><span class="circle"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg></span>Share</button><button onclick="openUser('${u.id}')"><span class="circle"><img src="${u.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover"></span>Profile</button></div>
+  </div>`}).join(''):`<div style="color:#fff;text-align:center;padding:60px 20px"><div style="display:grid;place-items:center;margin-bottom:12px"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 4v5M17 4v5M10 12l5 3-5 3z"/></svg></div><h3>No Reels yet</h3><p>Upload a painting video!</p><br><button class="btn btn-coral" style="width:auto;padding:12px 20px" onclick="openCreate('video')">+ Upload Reel</button></div>`;
+}
+function socialButtons(u,isMe){
+  const s=u.socials||{};let html='';
+  if(s.instagram)html+=`<a class="social-btn ig" href="${esc(s.instagram)}" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" style="stroke:#fff"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg> Instagram</a>`;
+  if(s.whatsapp)html+=`<a class="social-btn wa" href="${esc(s.whatsapp)}" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" style="stroke:#fff"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg> WhatsApp</a>`;
+  if(s.facebook)html+=`<a class="social-btn fb" href="${esc(s.facebook)}" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" style="stroke:#fff"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg> Facebook</a>`;
+  if(s.youtube)html+=`<a class="social-btn yt" href="${esc(s.youtube)}" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" style="stroke:#fff"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg> YouTube</a>`;
+  if(isMe&&!html)html=`<button class="social-btn add" onclick="openEdit()">+ Add Social Links</button>`;
+  if(isMe&&html)html+=`<button class="social-btn add" onclick="openEdit()"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> Edit Links</button>`;
+  return html?`<div class="social-row">${html}</div>`:'';
+}
+function profileHTML(u,isMe){
+  const myPosts=posts.filter(p=>p.userId===u.id);
+  const followers=followersOf(u.id);const following=follows[u.id]||[];
+  return `<div class="profile-head">
+    <div class="profile-top"><img class="avatar-big" src="${u.photo}">
+      <div class="stats"><div><button onclick="showList('Posts',${JSON.stringify(myPosts.map(p=>p.id))})"><b>${myPosts.length}</b><span>Posts</span></button></div><div><button onclick="showUserList('Followers','${u.id}','followers')"><b>${followers.length}</b><span>Followers</span></button></div><div><button onclick="showUserList('Following','${u.id}','following')"><b>${following.length}</b><span>Following</span></button></div></div>
+    </div>
+    <div style="margin-top:16px"><div class="profile-name">${esc(u.name)}</div><div class="handle">@${esc(u.username)} • ${esc(u.gmail||'')}</div><div class="bio">${esc(u.bio||'')}</div></div>
+    ${socialButtons(u,isMe)}
+    <div class="profile-actions">
+      ${isMe?`<button class="btn btn-dark" onclick="openEdit()"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg> Edit Profile</button><button class="btn btn-white" onclick="shareProfile('${u.id}')"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg> Share Profile</button><button class="btn btn-white" onclick="openCreate()"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> New Post</button>`
+      :`<button class="btn ${isFollowing(u.id)?'btn-white':'btn-coral'}" onclick="toggleFollow('${u.id}')">${isFollowing(u.id)?'✓ Following':'＋ Follow'}</button><button class="btn btn-white" onclick="showToast('Message feature coming soon!')"><svg class="icon" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg> Message</button><button class="btn btn-white" onclick="shareProfile('${u.id}')"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg> Share</button>`}
+    </div></div>
+  <div class="tabs"><button class="active" onclick="profileTab(this,'posts')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Posts</button><button onclick="profileTab(this,'reels')"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M7 4v5M17 4v5M10 12l5 3-5 3z"/></svg> Reels</button><button onclick="profileTab(this,'liked')"><svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Liked</button></div>
+  <div class="grid" id="profileGrid">${myPosts.map(p=>`<div class="grid-item" onclick="openViewer('${p.id}')">${p.type==='video'?`<video src="${p.media}" muted style="width:100%;height:100%;object-fit:cover"></video>`:`<img src="${p.media}">`}<div class="overlay"><svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> ${p.likes.length}</div></div>`).join('')||`<div class="empty" style="grid-column:1/-1"><div class="big">🎨</div><b>No posts yet</b><p>Tap + New Post to upload your art!</p></div>`}</div>`;
+}
+function renderProfile(){document.getElementById('profileContent').innerHTML=profileHTML(currentUser,true)}
+function openUser(id){viewingUserId=id;const u=getUser(id);if(!u)return;document.getElementById('userContent').innerHTML=profileHTML(u,false);switchView('user')}
+function profileTab(btn,type){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  const uid=btn.closest('section').id==='view-profile'?currentUser.id:viewingUserId;
+  let list=posts.filter(p=>p.userId===uid);
+  if(type==='reels')list=list.filter(p=>p.type==='video');
+  if(type==='liked')list=posts.filter(p=>p.likes.includes(uid));
+  document.getElementById('profileGrid').innerHTML=list.map(p=>`<div class="grid-item" onclick="openViewer('${p.id}')">${p.type==='video'?`<video src="${p.media}" muted style="width:100%;height:100%;object-fit:cover"></video>`:`<img src="${p.media}">`}<div class="overlay"><svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> ${p.likes.length}</div></div>`).join('')||`<div class="empty" style="grid-column:1/-1"><div class="big">🎨</div>No ${type} yet</div>`;
+}
+function renderSidebar(){
+  document.getElementById('myCard').innerHTML=`<div style="display:flex;gap:12px;align-items:center"><img src="${currentUser.photo}" style="width:52px;height:52px;border-radius:50%;object-fit:cover"><div><b>${esc(currentUser.name)}</b><div style="color:var(--muted);font-size:13px">@${esc(currentUser.username)}</div></div><button onclick="switchView('profile')" style="margin-left:auto;font-weight:800;color:var(--coral);font-size:13px">View</button></div>
+  <div style="display:flex;justify-content:space-around;margin-top:14px;text-align:center"><div><b>${posts.filter(p=>p.userId===currentUser.id).length}</b><div style="font-size:12px;color:var(--muted)">Posts</div></div><div><b>${followersOf(currentUser.id).length}</b><div style="font-size:12px;color:var(--muted)">Followers</div></div><div><b>${myFollows().length}</b><div style="font-size:12px;color:var(--muted)">Following</div></div></div>`;
+  const trending=[...posts].sort((a,b)=>b.likes.length-a.likes.length).slice(0,3);
+  document.getElementById('trendingList').innerHTML=trending.map(p=>{const u=getUser(p.userId);return `<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;cursor:pointer" onclick="openViewer('${p.id}')"><img src="${p.type==='video'?'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=200':p.media}" style="width:48px;height:48px;border-radius:10px;object-fit:cover"><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.caption)}</div><div style="font-size:12px;color:var(--muted)">by ${esc(u?u.name:'')} • <svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> ${p.likes.length}</div></div></div>`}).join('');
+}
+
+// ---------- ACTIONS ----------
+async function toggleFollow(uid){
+  if(!follows[currentUser.id])follows[currentUser.id]=[];const ref=painterDb.collection('follows').doc(currentUser.id).collection('following').doc(uid);const i=follows[currentUser.id].indexOf(uid);
+  try{if(i>-1){await ref.delete();follows[currentUser.id].splice(i,1);showToast('Unfollowed '+getUser(uid).name)}else{await ref.set({targetUid:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});follows[currentUser.id].push(uid);showToast('Following '+getUser(uid).name)}renderAll();if(!document.getElementById('view-user').classList.contains('hidden'))openUser(uid)}catch(e){showToast(firebaseMessage(e))}
+}
+async function toggleLike(pid){const p=posts.find(x=>x.id===pid);if(!p)return;const ref=painterDb.collection('posts').doc(pid).collection('likes').doc(currentUser.id);try{if(p.likes.includes(currentUser.id)){await ref.delete();p.likes=p.likes.filter(x=>x!==currentUser.id)}else{await ref.set({userId:currentUser.id,createdAt:firebase.firestore.FieldValue.serverTimestamp()});p.likes.push(currentUser.id)}renderAll()}catch(e){showToast(firebaseMessage(e))}}
+function doubleLike(pid,el){const p=posts.find(x=>x.id===pid);if(p&&!p.likes.includes(currentUser.id))toggleLike(pid);const h=el.querySelector('.heart-pop');if(h){h.classList.remove('show');void h.offsetWidth;h.classList.add('show')}}
+async function addComment(pid){const inp=document.getElementById('c-'+pid),t=inp.value.trim();if(!t)return;try{await painterDb.collection('posts').doc(pid).collection('comments').add({userId:currentUser.id,text:t,createdAt:firebase.firestore.FieldValue.serverTimestamp()});posts.find(x=>x.id===pid).comments.push({userId:currentUser.id,text:t});renderAll();showToast('Comment posted')}catch(e){showToast(firebaseMessage(e))}}
+function openComments(pid){currentCommentPost=pid;const p=posts.find(x=>x.id===pid);document.getElementById('commentList').innerHTML=p.comments.map(c=>{const u=getUser(c.userId);return `<div class="user-row"><img src="${u?u.photo:''}"><div><b>${u?esc(u.username):''}</b><div style="font-size:13px">${esc(c.text)}</div></div></div>`}).join('')||'<div class="empty">No comments yet. Be first!</div>';document.getElementById('commentModal').classList.remove('hidden')}
+async function addModalComment(){const t=document.getElementById('modalCommentInput').value.trim();if(!t)return;try{await painterDb.collection('posts').doc(currentCommentPost).collection('comments').add({userId:currentUser.id,text:t,createdAt:firebase.firestore.FieldValue.serverTimestamp()});posts.find(x=>x.id===currentCommentPost).comments.push({userId:currentUser.id,text:t});document.getElementById('modalCommentInput').value='';openComments(currentCommentPost);renderAll()}catch(e){showToast(firebaseMessage(e))}}
+function sharePost(pid){const p=posts.find(x=>x.id===pid);const text=p.caption+' — on Painter';if(navigator.share){navigator.share({title:'Painter',text,url:location.href})}else{navigator.clipboard?.writeText(text);showToast('🔗 Copied! Share it anywhere')}}
+function shareProfile(uid){const u=getUser(uid);const text=`Follow ${u.name} (@${u.username}) on Painter!`;if(navigator.share){navigator.share({title:'Painter',text,url:location.href})}else{navigator.clipboard?.writeText(text);showToast('🔗 Profile link copied!')}}
+function showUserList(title,uid,type){const ids=type==='followers'?followersOf(uid):(follows[uid]||[]);document.getElementById('listTitle').textContent=title;document.getElementById('listContent').innerHTML=ids.map(id=>{const u=getUser(id);return u?`<div class="user-row"><img src="${u.photo}"><div style="flex:1"><b>${esc(u.name)}</b><div style="color:var(--muted);font-size:13px">@${esc(u.username)}</div></div>${id!==currentUser.id?`<button class="follow-btn ${isFollowing(id)?'following':''}" onclick="toggleFollow('${id}');showUserList('${title}','${uid}','${type}')">${isFollowing(id)?'Following':'Follow'}</button>`:''}</div>`:''}).join('')||'<div class="empty">No one yet</div>';document.getElementById('listModal').classList.remove('hidden')}
+function showList(t,ids){document.getElementById('listTitle').textContent=t;document.getElementById('listContent').innerHTML='<p style="color:var(--muted)">'+ids.length+' posts — see grid below</p>';document.getElementById('listModal').classList.remove('hidden')}
+function openViewer(pid){const p=posts.find(x=>x.id===pid);document.getElementById('viewerContent').innerHTML=p.type==='video'?`<video src="${p.media}" controls autoplay style="max-width:100%;max-height:88vh;border-radius:16px"></video>`:`<img src="${p.media}">`;document.getElementById('viewer').classList.remove('hidden')}
+function closeViewer(){document.getElementById('viewer').classList.add('hidden');document.getElementById('viewerContent').innerHTML=''}
+
+// ---------- CREATE ----------
+function openCreate(type){if(type)setCreateType(type);document.getElementById('createModal').classList.remove('hidden')}
+function setCreateType(t){createType=t;document.getElementById('typeImage').classList.toggle('active',t==='image');document.getElementById('typeVideo').classList.toggle('active',t==='video');document.getElementById('uploadHint').textContent=t==='video'?'MP4, MOV • Painting video / Reel':'JPG, PNG • Painting photo';document.getElementById('postFile').accept=t==='video'?'video/*':'image/*'}
+function handlePostFile(input){if(!MEDIA_UPLOADS_ENABLED){input.value='';showToast('Image and video uploads are paused until Painter is deployed with Vercel Blob.');return}const f=input.files[0];if(!f)return;const max=25*1024*1024;if(f.size>max){showToast('Please choose a file smaller than 25 MB');input.value='';return}if(createMedia.startsWith('blob:'))URL.revokeObjectURL(createMedia);createFile=f;createMedia=URL.createObjectURL(f);document.getElementById('postPreviewWrap').innerHTML=createType==='video'?`<video src="${createMedia}" controls class="preview-media"></video>`:`<img src="${createMedia}" class="preview-media">`}
+async function publishPost(){
+  if(!MEDIA_UPLOADS_ENABLED){showToast('Image and video uploads will turn on after Vercel Blob is connected.');return}if(!createFile){showToast('Please upload an image or video first');return}const btn=document.querySelector('#createModal .btn-coral');btn.disabled=true;btn.textContent='Uploading to Painter…';
+  const caption=document.getElementById('postCaption').value.trim()||'My new artwork #art',location=document.getElementById('postLocation').value.trim(),id='p'+Date.now();
+  try{const media=await uploadDataUrl(createFile,`users/${currentUser.id}/posts/${id}`);const data={userId:currentUser.id,type:createType,media,caption,location,time:'Just now',createdAt:firebase.firestore.FieldValue.serverTimestamp()};await painterDb.collection('posts').doc(id).set(data);posts.unshift({id,...data,likes:[],comments:[]});if(createMedia.startsWith('blob:'))URL.revokeObjectURL(createMedia);createMedia='';createFile=null;document.getElementById('postCaption').value='';document.getElementById('postLocation').value='';document.getElementById('postPreviewWrap').innerHTML='';document.getElementById('postFile').value='';closeModal('createModal');renderAll();switchView(createType==='video'?'reels':'home');showToast('Posted! Your art is online.')}catch(e){showToast(firebaseMessage(e))}finally{btn.disabled=false;btn.textContent='Publish Post 🚀'}
+}
+
+// ---------- EDIT ----------
+function openEdit(){editPhoto=currentUser.photo;document.getElementById('editPhotoPreview').innerHTML=`<img src="${editPhoto}">`;document.getElementById('editName').value=currentUser.name;document.getElementById('editBio').value=currentUser.bio||'';const s=currentUser.socials||{};document.getElementById('editIg').value=s.instagram||'';document.getElementById('editWa').value=s.whatsapp||'';document.getElementById('editFb').value=s.facebook||'';document.getElementById('editYt').value=s.youtube||'';document.getElementById('editModal').classList.remove('hidden')}
+function handleEditPhoto(input){if(!MEDIA_UPLOADS_ENABLED){input.value='';showToast('Profile-photo uploads will work after the Vercel Blob store is connected.');return}const f=input.files[0];if(!f)return;if(f.size>5*1024*1024){showToast('Profile photo must be under 5 MB');input.value='';return}const r=new FileReader();r.onload=e=>{editPhoto=e.target.result;document.getElementById('editPhotoPreview').innerHTML=`<img src="${editPhoto}">`};r.readAsDataURL(f)}
+async function saveProfile(){
+  const btn=document.querySelector('#editModal .btn-coral');btn.disabled=true;btn.textContent='Saving…';
+  try{currentUser.name=document.getElementById('editName').value.trim()||currentUser.name;currentUser.bio=document.getElementById('editBio').value.trim();currentUser.photo=await uploadDataUrl(editPhoto,`users/${currentUser.id}/avatars/profile`);currentUser.socials={};
+    const ig=document.getElementById('editIg').value.trim(),wa=document.getElementById('editWa').value.trim(),fb=document.getElementById('editFb').value.trim(),yt=document.getElementById('editYt').value.trim();
+    if(ig)currentUser.socials.instagram=ig;if(wa)currentUser.socials.whatsapp=wa;if(fb)currentUser.socials.facebook=fb;if(yt)currentUser.socials.youtube=yt;
+    const {id,...profile}=currentUser;await painterDb.collection('profiles').doc(currentUser.id).update(profile);const idx=users.findIndex(u=>u.id===currentUser.id);users[idx]=currentUser;document.getElementById('topAvatar').src=currentUser.photo;closeModal('editModal');renderAll();showToast('Profile saved to the cloud!');
+  }catch(e){showToast(firebaseMessage(e))}finally{btn.disabled=false;btn.textContent='Save Profile ✓'}
+}
+
+// ---------- UTILS ----------
+function closeModal(id){document.getElementById(id).classList.add('hidden')}
+function showToast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.getElementById('toastWrap').appendChild(t);setTimeout(()=>t.remove(),2800)}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.add('hidden')}));
+// ---------- DARK / LIGHT MODE ----------
+function toggleTheme(){
+  document.body.classList.toggle('dark');
+  const isDark=document.body.classList.contains('dark');
+  localStorage.setItem('painter_theme',isDark?'dark':'light');
+  const btn=document.getElementById('themeToggle');
+  if(btn)btn.innerHTML=isDark?'<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>':'<svg class="icon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  showToast(isDark?'Dark Mode ON - Icons White':'Light Mode ON - Icons Black');
+}
+function applyTheme(){
+  const t=localStorage.getItem('painter_theme');
+  if(t==='dark'){document.body.classList.add('dark');const b=document.getElementById('themeToggle');if(b)b.innerHTML='<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';}
+}
+applyTheme();
+if(location.hostname.endsWith('.vercel.app'))fetch('/api/blob-upload').then(r=>r.ok?r.json():null).then(s=>{MEDIA_UPLOADS_ENABLED=!!(s&&s.ready)}).catch(()=>{MEDIA_UPLOADS_ENABLED=false});
+if(window.painterFirebaseReady){painterAuth.onAuthStateChanged(async authUser=>{
+  if(!authUser||window._creatingAccount)return;
+  try{await loadAll();enterApp()}catch(e){console.error(e);if(window.painterProfileMissing){pendingGmail=authUser.email||'';document.getElementById('authStep1').classList.add('hidden');document.getElementById('authStepCreate').classList.remove('hidden');document.getElementById('createError').textContent='Please finish setting up your Painter profile.';}else showToast(firebaseMessage(e))}
+})}else{showToast('Could not connect to Firebase. Please check your internet connection.')}
+</script>
+</body>
+</html>

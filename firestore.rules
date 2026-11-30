@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create: if owns(uid)
+        && request.resource.data.gmail == request.auth.token.email
+        && request.resource.data.username is string
+        && request.resource.data.username.size() >= 3
+        && request.resource.data.username.size() <= 30;
+      allow update: if owns(uid)
+        && request.resource.data.gmail == resource.data.gmail
+        && request.resource.data.username == resource.data.username;
+      allow delete: if owns(uid);
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.caption is string
+        && request.resource.data.caption.size() <= 2200
+        && request.resource.data.media is string;
+      allow update, delete: if signedIn() && resource.data.userId == request.auth.uid;
+
+      match /likes/{uid} {
+        allow read: if signedIn();
+        allow create: if owns(uid) && request.resource.data.userId == request.auth.uid;
+        allow delete: if owns(uid);
+        allow update: if false;
+      }
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000;
+        allow update: if false;
+        allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+      }
+    }
+
+    match /follows/{followerUid} {
+      allow read: if signedIn();
+      allow create, update: if owns(followerUid);
+      allow delete: if owns(followerUid);
+      match /following/{targetUid} {
+        allow read: if signedIn();
+        allow create: if owns(followerUid) && targetUid != followerUid
+          && request.resource.data.targetUid == targetUid;
+        allow delete: if owns(followerUid);
+        allow update: if false;
+      }
+    }
+  }
+}

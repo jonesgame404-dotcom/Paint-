@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/blob-upload.ts": { "maxDuration": 10 }
+  }
+}
